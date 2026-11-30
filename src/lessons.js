@@ -1,6 +1,7 @@
 export const lessons = [
   {
     id: "setup",
+    track: "getting-started",
     title: "Set up a new React app",
     shortTitle: "Set up an app",
     duration: "5 min",
@@ -31,6 +32,7 @@ export const lessons = [
   },
   {
     id: "components",
+    track: "getting-started",
     title: "The building blocks: components",
     shortTitle: "Components",
     duration: "6 min",
@@ -68,6 +70,7 @@ export const lessons = [
   },
   {
     id: "run",
+    track: "getting-started",
     title: "Run your new React app",
     shortTitle: "Run the app",
     duration: "4 min",
@@ -105,6 +108,7 @@ export const lessons = [
   },
   {
     id: "jsx-props",
+    track: "getting-started",
     title: "Describe UI with JSX and props",
     shortTitle: "JSX & props",
     duration: "6 min",
@@ -135,6 +139,7 @@ export const lessons = [
   },
   {
     id: "state-events",
+    track: "getting-started",
     title: "Make UI interactive with state",
     shortTitle: "State & events",
     duration: "7 min",
@@ -159,6 +164,7 @@ export const lessons = [
   },
   {
     id: "effects",
+    track: "intermediate",
     title: "Synchronize with the outside world",
     shortTitle: "Effects",
     duration: "8 min",
@@ -189,6 +195,7 @@ export const lessons = [
   },
   {
     id: "controlled-forms",
+    track: "intermediate",
     title: "Build controlled forms",
     shortTitle: "Forms",
     duration: "8 min",
@@ -212,6 +219,7 @@ export const lessons = [
   },
   {
     id: "context",
+    track: "intermediate",
     title: "Share data with Context",
     shortTitle: "Context",
     duration: "9 min",
@@ -242,6 +250,7 @@ export const lessons = [
   },
   {
     id: "reducers",
+    track: "intermediate",
     title: "Manage complex state with reducers",
     shortTitle: "Reducers",
     duration: "9 min",
@@ -265,6 +274,7 @@ export const lessons = [
   },
   {
     id: "custom-hooks-performance",
+    track: "intermediate",
     title: "Reuse logic and improve performance",
     shortTitle: "Hooks & memo",
     duration: "10 min",
@@ -292,5 +302,45 @@ export const lessons = [
         code: "import { useMemo } from \"react\";\n\nfunction SearchResults({ items, query }) {\n  const matchingItems = useMemo(\n    () => items.filter((item) => item.includes(query)),\n    [items, query],\n  );\n\n  return <p>{matchingItems.length} results</p>;\n}",
       },
     ],
+  },
+  {
+    id: "reorder-list",
+    track: "intermediate",
+    title: "Build a drag-and-drop ordered list",
+    shortTitle: "Reorder a list",
+    duration: "10 min",
+    summary:
+      "Use React state and pointer events to let people reorder a list by dragging its entries.",
+    intro:
+      "A reorderable list keeps its order in state. During a drag, track the pointer and calculate an insertion point; on release, create a new array with the moved item in its new position.",
+    takeaways: [
+      "Keep the ordered items in state and use stable IDs as keys.",
+      "Use pointer capture so a drag continues even when the pointer leaves the item.",
+      "Show a drop target and affected entries before committing the new order.",
+    ],
+    sections: [
+      {
+        heading: "Represent the ordered data",
+        body: "Store items as an array. Rendering the array in order makes React keep the visible list synchronized with its data.",
+        codeLabel: "src/SortableList.jsx",
+        language: "jsx",
+        code: "const [items, setItems] = useState([\n  { id: \"plan\", label: \"Plan the feature\" },\n  { id: \"build\", label: \"Build the interface\" },\n  { id: \"test\", label: \"Test the interaction\" },\n]);\n\nreturn (\n  <ol>\n    {items.map((item) => (\n      <li key={item.id}>{item.label}</li>\n    ))}\n  </ol>\n);",
+      },
+      {
+        heading: "Track the drag and choose a destination",
+        body: "Capture the pointer when a drag starts. While it moves, compare its vertical position with the other entries to find where the item would be inserted.",
+        codeLabel: "Drag handlers",
+        language: "jsx",
+        code: "function handlePointerDown(event, item) {\n  const list = event.currentTarget.closest(\"ol\");\n  list.setPointerCapture(event.pointerId);\n  setDrag({ id: item.id, startY: event.clientY, currentY: event.clientY });\n}\n\nfunction handlePointerMove(event) {\n  setDrag((current) =>\n    current ? { ...current, currentY: event.clientY } : current,\n  );\n}",
+      },
+      {
+        heading: "Commit the new order",
+        body: "Remove the dragged item from a copy, then insert it at the destination index. The interactive example also previews the dragged row and highlights the affected range.",
+        codeLabel: "Finish the drag",
+        language: "jsx",
+        code: "function moveItem(items, fromIndex, toIndex) {\n  const nextItems = [...items];\n  const [movedItem] = nextItems.splice(fromIndex, 1);\n  nextItems.splice(toIndex, 0, movedItem);\n  return nextItems;\n}",
+      },
+    ],
+    demo: "reorder-list",
   },
 ];
