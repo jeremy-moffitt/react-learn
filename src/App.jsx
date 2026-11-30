@@ -1,5 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { lessons } from "./lessons.js";
+
+const lessonTracks = [
+  { id: "getting-started", title: "Getting Started" },
+  { id: "intermediate", title: "Intermediate Lessons" },
+];
 
 function CodeBlock({ label, language, code }) {
   return (
@@ -44,9 +49,203 @@ function CounterDemo() {
   );
 }
 
+function ReorderListDemo() {
+  const [items, setItems] = useState([
+    { id: "plan", label: "Plan the feature" },
+    { id: "build", label: "Build the interface" },
+    { id: "test", label: "Test the interaction" },
+    { id: "ship", label: "Ship the improvement" },
+  ]);
+  const [drag, setDrag] = useState(null);
+  const dragRef = useRef(null);
+  const listRef = useRef(null);
+
+  function startDrag(event, item) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const row = event.currentTarget.closest("[data-item-id]");
+    const bounds = row.getBoundingClientRect();
+    const nextDrag = {
+      id: item.id,
+      startY: event.clientY,
+      currentY: event.clientY,
+      offsetY: event.clientY - bounds.top,
+      originalIndex: items.findIndex((current) => current.id === item.id),
+      dropIndex: items.findIndex((current) => current.id === item.id),
+      pointerId: event.pointerId,
+    };
+    dragRef.current = nextDrag;
+    setDrag(nextDrag);
+    listRef.current.setPointerCapture(event.pointerId);
+  }
+
+  function moveDrag(event) {
+    const currentDrag = dragRef.current;
+    if (!currentDrag || currentDrag.pointerId !== event.pointerId) return;
+
+    const otherRows = Array.from(
+      listRef.current.querySelectorAll("[data-item-id]"),
+    ).filter((row) => row.dataset.itemId !== currentDrag.id);
+    const dropIndex = otherRows.findIndex((row) => {
+      const bounds = row.getBoundingClientRect();
+      return event.clientY < bounds.top + bounds.height / 2;
+    });
+    const nextDrag = {
+      ...currentDrag,
+      currentY: event.clientY,
+      dropIndex: dropIndex === -1 ? otherRows.length : dropIndex,
+    };
+    dragRef.current = nextDrag;
+    setDrag(nextDrag);
+  }
+
+  function finishDrag(event, shouldCommit = true) {
+    const currentDrag = dragRef.current;
+    if (!currentDrag || currentDrag.pointerId !== event.pointerId) return;
+
+    if (shouldCommit) {
+      setItems((currentItems) => {
+        const nextItems = [...currentItems];
+        const fromIndex = nextItems.findIndex(
+          (current) => current.id === currentDrag.id,
+        );
+        const [movedItem] = nextItems.splice(fromIndex, 1);
+        nextItems.splice(currentDrag.dropIndex, 0, movedItem);
+        return nextItems;
+      });
+    }
+
+    dragRef.current = null;
+    setDrag(null);
+  }
+
+  function moveWithKeyboard(item, direction) {
+    setItems((currentItems) => {
+      const currentIndex = currentItems.findIndex(
+        (current) => current.id === item.id,
+      );
+      const nextIndex = Math.max(
+        0,
+        Math.min(currentItems.length - 1, currentIndex + direction),
+      );
+      if (nextIndex === currentIndex) return currentItems;
+
+      const nextItems = [...currentItems];
+      const [movedItem] = nextItems.splice(currentIndex, 1);
+      nextItems.splice(nextIndex, 0, movedItem);
+      return nextItems;
+    });
+  }
+
+  const visibleItems = drag
+    ? items.filter((item) => item.id !== drag.id)
+    : items;
+  const draggedItem = drag && items.find((item) => item.id === drag.id);
+  const draggedTop =
+    drag && listRef.current
+      ? drag.currentY -
+        listRef.current.getBoundingClientRect().top -
+        drag.offsetY
+      : 0;
+
+  return (
+    <section className="reorder-demo" aria-label="Interactive ordered list demo">
+      <div className="reorder-demo-heading">
+        <div>
+          <span className="demo-kicker">Try it yourself</span>
+          <h3>Drag to change the order</h3>
+          <p>Grab any row and move it up or down. Use the arrow keys when focused.</p>
+        </div>
+        <span className="reorder-demo-icon" aria-hidden="true">
+          ↕
+        </span>
+      </div>
+      <ol
+        className="reorder-list"
+        ref={listRef}
+        onPointerMove={moveDrag}
+        onPointerUp={finishDrag}
+        onPointerCancel={(event) => finishDrag(event, false)}
+      >
+        {visibleItems.map((item, index) => {
+          const isImpacted =
+            drag &&
+            index >= Math.min(drag.originalIndex, drag.dropIndex) &&
+            index < Math.max(drag.originalIndex, drag.dropIndex);
+          const isDropTarget = drag && index === drag.dropIndex;
+
+          return (
+            <li
+              className={`reorder-row${isImpacted ? " is-impacted" : ""}${isDropTarget ? " is-drop-target" : ""}`}
+              data-item-id={item.id}
+              key={item.id}
+            >
+              {isDropTarget && (
+                <span className="reorder-drop-marker" aria-hidden="true" />
+              )}
+              <button
+                className="reorder-entry"
+                onPointerDown={(event) => startDrag(event, item)}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                    event.preventDefault();
+                    moveWithKeyboard(item, event.key === "ArrowUp" ? -1 : 1);
+                  }
+                }}
+                aria-label={`${item.label}. Drag to reorder, or use the up and down arrow keys.`}
+              >
+                <span className="reorder-grip" aria-hidden="true">
+                  ⠿
+                </span>
+                <span>{item.label}</span>
+                <span className="reorder-arrows" aria-hidden="true">
+                  ↕
+                </span>
+              </button>
+            </li>
+          );
+        })}
+        {drag && drag.dropIndex === visibleItems.length && (
+          <li className="reorder-row is-drop-target" aria-hidden="true">
+            <span className="reorder-drop-marker" />
+          </li>
+        )}
+        {draggedItem && (
+          <li
+            className="reorder-row is-dragging"
+            data-item-id={draggedItem.id}
+            key={draggedItem.id}
+            style={{ top: `${draggedTop}px` }}
+          >
+            <button
+              className="reorder-entry"
+              aria-label={`Moving ${draggedItem.label}`}
+            >
+              <span className="reorder-grip" aria-hidden="true">
+                ⠿
+              </span>
+              <span>{draggedItem.label}</span>
+              <span className="reorder-arrows" aria-hidden="true">
+                ↕
+              </span>
+            </button>
+          </li>
+        )}
+      </ol>
+      <p className="reorder-status" aria-live="polite">
+        {drag ? `Moving ${draggedItem.label}...` : "The updated order is saved in component state."}
+      </p>
+    </section>
+  );
+}
+
 function App() {
   const [activeIndex, setActiveIndex] = useState(0);
   const [completedLessons, setCompletedLessons] = useState([]);
+  const [expandedTracks, setExpandedTracks] = useState({
+    "getting-started": true,
+    intermediate: true,
+  });
   const lesson = lessons[activeIndex];
   const progress = Math.round((completedLessons.length / lessons.length) * 100);
   const isComplete = completedLessons.includes(lesson.id);
@@ -110,30 +309,78 @@ function App() {
 
           <nav className="lesson-nav" aria-label="Lessons">
             <p className="eyebrow nav-label">LEARNING PATH</p>
-            <ol>
-              {lessons.map((item, index) => {
-                const active = index === activeIndex;
-                const complete = completedLessons.includes(item.id);
-                return (
-                  <li key={item.id}>
+            {lessonTracks.map((track) => {
+              const trackLessons = lessons.filter(
+                (item) => item.track === track.id,
+              );
+              const isExpanded = expandedTracks[track.id];
+              const listId = `lesson-group-${track.id}`;
+
+              return (
+                <section className="lesson-group" key={track.id}>
+                  <h2 className="lesson-group-heading">
                     <button
-                      className={`lesson-link${active ? " is-active" : ""}`}
-                      aria-current={active ? "step" : undefined}
-                      onClick={() => setActiveIndex(index)}
+                      className="lesson-group-toggle"
+                      aria-expanded={isExpanded}
+                      aria-controls={listId}
+                      onClick={() =>
+                        setExpandedTracks((current) => ({
+                          ...current,
+                          [track.id]: !current[track.id],
+                        }))
+                      }
                     >
-                      <span className={`lesson-number${complete ? " is-complete" : ""}`}>
-                        {complete ? "✓" : String(index + 1).padStart(2, "0")}
+                      <span>{track.title}</span>
+                      <span className="lesson-group-count">
+                        {trackLessons.length}
                       </span>
-                      <span className="lesson-link-copy">
-                        <strong>{item.shortTitle}</strong>
-                        <small>{item.duration}</small>
+                      <span
+                        className={`lesson-group-chevron${isExpanded ? " is-expanded" : ""}`}
+                        aria-hidden="true"
+                      >
+                        ⌄
                       </span>
-                      {active && <span className="active-indicator" aria-hidden="true" />}
                     </button>
-                  </li>
-                );
-              })}
-            </ol>
+                  </h2>
+                  {isExpanded && (
+                    <ol id={listId}>
+                      {trackLessons.map((item) => {
+                        const index = lessons.indexOf(item);
+                        const active = index === activeIndex;
+                        const complete = completedLessons.includes(item.id);
+                        return (
+                          <li key={item.id}>
+                            <button
+                              className={`lesson-link${active ? " is-active" : ""}`}
+                              aria-current={active ? "step" : undefined}
+                              onClick={() => setActiveIndex(index)}
+                            >
+                              <span
+                                className={`lesson-number${complete ? " is-complete" : ""}`}
+                              >
+                                {complete
+                                  ? "✓"
+                                  : String(index + 1).padStart(2, "0")}
+                              </span>
+                              <span className="lesson-link-copy">
+                                <strong>{item.shortTitle}</strong>
+                                <small>{item.duration}</small>
+                              </span>
+                              {active && (
+                                <span
+                                  className="active-indicator"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                </section>
+              );
+            })}
           </nav>
 
           <div className="sidebar-footer">
@@ -195,6 +442,7 @@ function App() {
             </div>
 
             {lesson.demo === "counter" && <CounterDemo />}
+            {lesson.demo === "reorder-list" && <ReorderListDemo />}
 
             <section className="takeaways">
               <div className="takeaways-title">

@@ -1,6 +1,6 @@
 # React Learning Path
 
-A browser-based tutorial for learning React fundamentals and intermediate patterns. It includes ten short lessons, formatted code examples, course navigation, completion progress, and a working counter demo.
+A browser-based tutorial for learning React fundamentals and intermediate patterns. It includes eleven short lessons grouped into collapsible learning tracks, formatted code examples, course navigation, completion progress, and interactive counter and drag-and-drop demos.
 
 ## Requirements
 
@@ -29,6 +29,21 @@ npm run preview
 
 The generated site is written to `dist/`. Deploy the contents of that folder to a static web host.
 
+## Tests and coverage
+
+Run the unit tests once, or start Vitest in watch mode while developing:
+
+```bash
+npm test
+npm run test:watch
+```
+
+Generate a V8 coverage summary in the terminal and an HTML report in `coverage/`:
+
+```bash
+npm run test:coverage
+```
+
 ## Add a lesson
 
-Lessons are defined as objects in `src/lessons.js`. Add another object to the `lessons` array with a unique `id`, title, summary, intro, takeaways, and one or more sections. Each section supplies a heading, explanation, code label, language, and code string; the lesson navigation and progress count update from the array automatically. A lesson can optionally set `demo: "counter"` to show the interactive counter.
+Lessons are defined as objects in `src/lessons.js`. Add another object to the `lessons` array with a unique `id`, `track` (`getting-started` or `intermediate`), title, summary, intro, takeaways, and one or more sections. Each section supplies a heading, explanation, code label, language, and code string; the lesson navigation and progress count update from the array automatically. Lessons can opt into an interactive example with `demo: "counter"` or `demo: "reorder-list"`.
