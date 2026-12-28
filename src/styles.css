@@ -67,6 +67,31 @@ a:focus-visible {
   text-decoration: none;
 }
 
+.course-selector {
+  display: grid;
+  gap: 2px;
+}
+
+.course-selector > span {
+  color: #929991;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.course-selector select {
+  max-width: 220px;
+  padding: 2px 24px 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 800;
+}
+
 .brand-mark {
   display: grid;
   width: 31px;

@@ -1,6 +1,6 @@
-# React Learning Path
+# Coding Foundations
 
-A browser-based tutorial for learning React fundamentals and intermediate patterns. It includes eleven short lessons grouped into collapsible learning tracks, formatted code examples, course navigation, completion progress, and interactive counter and drag-and-drop demos.
+A browser-based tutorial for learning React, Python, and Java fundamentals. It includes a course selector, language-specific introductory lessons, collapsible learning tracks, formatted code examples, completion progress, and interactive examples.
 
 ## Requirements
 
