@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import App from "./App.jsx";
-import { lessons } from "./lessons.js";
+import { courses, lessons } from "./lessons.js";
 
 describe("lesson data", () => {
   it("uses unique IDs and assigns each lesson to a learning track", () => {
@@ -11,10 +11,27 @@ describe("lesson data", () => {
     expect(lessons.every((lesson) => lesson.track)).toBe(true);
     expect(lessons.filter((lesson) => lesson.track === "getting-started")).toHaveLength(5);
     expect(lessons.filter((lesson) => lesson.track === "intermediate")).toHaveLength(6);
+    expect(courses.python.lessons).toHaveLength(10);
+    expect(courses.java.lessons).toHaveLength(10);
   });
 });
 
 describe("course navigation", () => {
+  it("switches between React, Python, and Java courses", () => {
+    render(<App />);
+
+    const selector = screen.getByRole("combobox", { name: "Choose course" });
+    fireEvent.change(selector, { target: { value: "python" } });
+
+    expect(screen.getByRole("heading", { name: "Run your first Python program" })).toBeInTheDocument();
+    expect(screen.getByText("0 of 10 lessons complete")).toBeInTheDocument();
+
+    fireEvent.change(selector, { target: { value: "java" } });
+
+    expect(screen.getByRole("heading", { name: "Run your first Java program" })).toBeInTheDocument();
+    expect(screen.getByText("0 of 10 lessons complete")).toBeInTheDocument();
+  });
+
   it("collapses and expands lesson groups, and opens a selected lesson", () => {
     render(<App />);
 

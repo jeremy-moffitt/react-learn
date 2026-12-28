@@ -1,10 +1,5 @@
 import { useRef, useState } from "react";
-import { lessons } from "./lessons.js";
-
-const lessonTracks = [
-  { id: "getting-started", title: "Getting Started" },
-  { id: "intermediate", title: "Intermediate Lessons" },
-];
+import { courses } from "./lessons.js";
 
 function CodeBlock({ label, language, code }) {
   return (
@@ -240,15 +235,27 @@ function ReorderListDemo() {
 }
 
 function App() {
+  const [courseId, setCourseId] = useState("react");
   const [activeIndex, setActiveIndex] = useState(0);
   const [completedLessons, setCompletedLessons] = useState([]);
   const [expandedTracks, setExpandedTracks] = useState({
     "getting-started": true,
     intermediate: true,
   });
+  const course = courses[courseId];
+  const lessons = course.lessons;
   const lesson = lessons[activeIndex];
-  const progress = Math.round((completedLessons.length / lessons.length) * 100);
+  const lessonTrackList = course.tracks;
+  const courseCompletedLessons = completedLessons.filter((id) =>
+    lessons.some((item) => item.id === id),
+  );
+  const progress = Math.round((courseCompletedLessons.length / lessons.length) * 100);
   const isComplete = completedLessons.includes(lesson.id);
+
+  function switchCourse(nextCourseId) {
+    setCourseId(nextCourseId);
+    setActiveIndex(0);
+  }
 
   function markComplete() {
     setCompletedLessons((current) =>
@@ -262,17 +269,25 @@ function App() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a
-          className="brand"
-          href="#lesson-content"
-          aria-label="React Foundations home"
-          onClick={() => setActiveIndex(0)}
-        >
+        <div className="brand">
           <span className="brand-mark" aria-hidden="true">
-            R
+            C
           </span>
-          <span>React Foundations</span>
-        </a>
+          <label className="course-selector">
+            <span>Coding Foundations</span>
+            <select
+              aria-label="Choose course"
+              value={courseId}
+              onChange={(event) => switchCourse(event.target.value)}
+            >
+              {Object.values(courses).map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <div className="topbar-note">
           <span className="live-dot" aria-hidden="true" />
           <span>Interactive learning path</span>
@@ -283,8 +298,8 @@ function App() {
         <aside className="sidebar" aria-label="Course lessons">
           <div className="course-heading">
             <p className="eyebrow">YOUR COURSE</p>
-            <h1>React basics</h1>
-            <p>Everything you need to build your first interface.</p>
+            <h1>{course.sidebarTitle}</h1>
+            <p>{course.description}</p>
           </div>
 
           <div className="progress-card">
@@ -303,13 +318,13 @@ function App() {
               <span style={{ width: `${progress}%` }} />
             </div>
             <p>
-              {completedLessons.length} of {lessons.length} lessons complete
+              {courseCompletedLessons.length} of {lessons.length} lessons complete
             </p>
           </div>
 
           <nav className="lesson-nav" aria-label="Lessons">
             <p className="eyebrow nav-label">LEARNING PATH</p>
-            {lessonTracks.map((track) => {
+            {lessonTrackList.map((track) => {
               const trackLessons = lessons.filter(
                 (item) => item.track === track.id,
               );
@@ -390,7 +405,7 @@ function App() {
             <p>
               Small steps,
               <br />
-              real React skills.
+              {course.footer}.
             </p>
           </div>
         </aside>
@@ -398,7 +413,7 @@ function App() {
         <main className="lesson-area" id="lesson-content">
           <div className="lesson-column">
             <div className="breadcrumb">
-              <span>React basics</span>
+              <span>{course.sidebarTitle}</span>
               <span aria-hidden="true">/</span>
               <span>Lesson {String(activeIndex + 1).padStart(2, "0")}</span>
             </div>
